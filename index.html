@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maintenance Game</title>
+
+<link rel="manifest" href="manifest.json">
+
+<style>
+body {
+    margin:0;
+    font-family: 'Segoe UI', sans-serif;
+    background: radial-gradient(circle, #0f2027, #203a43, #2c5364);
+    color:white;
+    overflow:hidden;
+}
+
+/* CENTER */
+.container {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+
+/* GLASS CARD */
+.card {
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(15px);
+    border-radius:20px;
+    padding:25px;
+    width:90%;
+    max-width:450px;
+    box-shadow: 0 0 25px rgba(0,255,255,0.2);
+    animation: fadeIn 0.5s ease;
+}
+
+/* NEON TEXT */
+h1, h3 {
+    text-shadow: 0 0 10px cyan;
+}
+
+/* BUTTON */
+button {
+    padding:12px 18px;
+    margin:8px;
+    border:none;
+    border-radius:12px;
+    background: linear-gradient(45deg, cyan, magenta);
+    color:black;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.3s;
+}
+button:hover {
+    transform:scale(1.1);
+}
+
+/* INPUT */
+input {
+    width:80%;
+    padding:10px;
+    border-radius:10px;
+    border:none;
+    margin-top:10px;
+    text-align:center;
+}
+
+/* TIMER */
+.timer {
+    color: #00ffff;
+}
+
+/* ANIMATION */
+.fade-out {
+    animation: fadeOut 0.4s forwards;
+}
+.fade-in {
+    animation: fadeIn 0.4s forwards;
+}
+
+@keyframes fadeIn {
+    from {opacity:0; transform:scale(0.9);}
+    to {opacity:1; transform:scale(1);}
+}
+@keyframes fadeOut {
+    from {opacity:1;}
+    to {opacity:0; transform:scale(0.8);}
+}
+
+/* MOBILE */
+@media(max-width:600px){
+    .card {padding:20px;}
+}
+</style>
+</head>
+
+<body>
+
+<!-- HOME -->
+<div id="home" class="container">
+    <div class="card">
+        <h1>🚧 Maintenance</h1>
+        <p>Mainkan game sambil menunggu</p>
+        <button onclick="startGame()">▶ PLAY</button>
+    </div>
+</div>
+
+<!-- GAME -->
+<div id="game" class="container" style="display:none;">
+    <div class="card" id="gameCard">
+        <div class="timer">⏱ <span id="time">120</span>s</div>
+        <h3 id="level"></h3>
+        <p id="question"></p>
+        <input id="answer" placeholder="Jawaban">
+        <br>
+        <button onclick="submitAnswer()">Submit</button>
+    </div>
+</div>
+
+<!-- FINISH -->
+<div id="finish" class="container" style="display:none;">
+    <div class="card">
+        <h1>🎉 SELESAI</h1>
+        <button onclick="restart()">Ulangi</button>
+        <button onclick="goHome()">Home</button>
+    </div>
+</div>
+
+<!-- SOUND -->
+<audio id="correctSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8c8a73467.mp3"></audio>
+<audio id="wrongSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_6c3a8c3e65.mp3"></audio>
+<audio id="finishSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_3b9f7e5d09.mp3"></audio>
+
+<script>
+let puzzlesBase = [
+ {q:"1+1=?",a:"2"},
+ {q:"Presiden RI pertama?",a:"soekarno"},
+ {q:"5x5=?",a:"25"},
+ {q:"Planet merah?",a:"mars"},
+ {q:"HTML untuk?",a:"website"},
+ {q:"Mobil Jepang T?",a:"toyota"},
+ {q:"2^4=?",a:"16"},
+ {q:"Air mendidih?",a:"100"},
+ {q:"Bahasa JS?",a:"javascript"},
+ {q:"Ibukota Korea?",a:"seoul"},
+ {q:"3+3x3=?",a:"12"},
+ {q:"CPU bagian?",a:"komputer"},
+ {q:"Fashion atas?",a:"baju"},
+ {q:"Gas napas?",a:"oksigen"},
+ {q:"Mobil listrik?",a:"tesla"},
+ {q:"Cinta butuh?",a:"komitmen"},
+ {q:"Skincare jerawat?",a:"acne"},
+ {q:"HTTP?",a:"hypertext transfer protocol"},
+ {q:"10/2?",a:"5"},
+ {q:"Istri dari suami?",a:"istri"}
+];
+
+let puzzles = [];
+let level = 0;
+let time = 120;
+let timer;
+
+/* SHUFFLE */
+function shuffle(arr){
+    return arr.sort(()=>Math.random()-0.5);
+}
+
+function startGame(){
+    puzzles = shuffle([...puzzlesBase]);
+    level = 0;
+    document.getElementById("home").style.display="none";
+    document.getElementById("game").style.display="flex";
+    loadPuzzle();
+}
+
+function loadPuzzle(){
+    animateCard();
+
+    resetTimer();
+    document.getElementById("level").innerText="Level "+(level+1)+"/20";
+    document.getElementById("question").innerText=puzzles[level].q;
+    document.getElementById("answer").value="";
+}
+
+function submitAnswer(){
+    let ans=document.getElementById("answer").value.toLowerCase().trim();
+
+    if(ans===puzzles[level].a){
+        playSound("correctSound");
+        level++;
+
+        if(level>=20){
+            finish();
+        } else {
+            loadPuzzle();
+        }
+    } else {
+        playSound("wrongSound");
+        alert("Salah!");
+    }
+}
+
+function finish(){
+    playSound("finishSound");
+    clearInterval(timer);
+    document.getElementById("game").style.display="none";
+    document.getElementById("finish").style.display="flex";
+}
+
+function restart(){
+    document.getElementById("finish").style.display="none";
+    startGame();
+}
+
+function goHome(){
+    document.getElementById("finish").style.display="none";
+    document.getElementById("home").style.display="flex";
+}
+
+/* TIMER */
+function resetTimer(){
+    clearInterval(timer);
+    time=120;
+    document.getElementById("time").innerText=time;
+
+    timer=setInterval(()=>{
+        time--;
+        document.getElementById("time").innerText=time;
+
+        if(time<=0){
+            clearInterval(timer);
+            alert("Waktu habis!");
+            startGame();
+        }
+    },1000);
+}
+
+/* SOUND */
+function playSound(id){
+    let s=document.getElementById(id);
+    s.currentTime=0;
+    s.play();
+}
+
+/* ANIMATION */
+function animateCard(){
+    let card=document.getElementById("gameCard");
+    card.classList.remove("fade-in");
+    card.classList.add("fade-out");
+
+    setTimeout(()=>{
+        card.classList.remove("fade-out");
+        card.classList.add("fade-in");
+    },300);
+}
+
+/* PWA REGISTER */
+if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('service-worker.js');
+}
+</script>
+
+</body>
+</html>
